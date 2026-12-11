@@ -1,50 +1,56 @@
 # paymentwall-android-sdk
 
-Accept payments inside your Android app. Paymentwall is a global payment gateway reaching more
-than 200 countries with 100+ alternative payment options, and this SDK becomes a native part of
-your application — so a payer never leaves it for a browser.
+The Paymentwall Android SDK lets you accept payments inside your Android app. Paymentwall is a
+payment gateway covering more than 200 countries and 100+ alternative payment methods. We provide
+native payment screens that run inside your app, so your payers never leave it for a browser. The
+screens follow the payer's light or dark mode and format the total the way it is written in the
+payer's region.
 
-**Version 2** is a substantial rewrite of 1.x: a new public API, a new payment UI, AndroidX
-throughout, and support for modern Android. If you are integrating for the first time, start at
-[Add the SDK](#add-the-sdk).
+Get started with our [integration guide](Core%20SDK/README.md) and the [Demo](Demo) app.
 
-The payment screens are native, follow the payer's light or dark mode, and format the total the way
-the currency is actually written in the payer's region. Build [Demo](Demo) to see them.
+> [!NOTE]
+> Updating from 1.x? Version 2 is a rewrite, with a new public API, a new payment UI and AndroidX
+> throughout. See the [changelog](CHANGELOG.md) before you upgrade.
+
+## Releases
+
+- The [changelog](CHANGELOG.md) summarizes the changes in each release.
 
 ## Requirements
 
-| | |
-|---|---|
-| **minSdk** | 24 (Android 7.0) |
-| **compileSdk / targetSdk** | 35 |
-| **Java bytecode** | 1.8 — your app does not need a newer toolchain |
-| **Kotlin** | Not required. The API is usable from Java; the samples are Kotlin |
+- Android 7.0 (API level 24) and above
+- `compileSdk` and `targetSdk` 35
+- Java 1.8 bytecode, so your app doesn't need a newer toolchain
+- Kotlin is optional. The API works from Java; our samples are in Kotlin.
 
 ## How it works
 
 1. Add the SDK to your app.
 2. Your app builds a `PaymentRequest` and launches it.
-3. The SDK shows a payment screen offering the methods **you** listed, takes the payment, and
-   hands back a typed result.
-4. Your server confirms the payment through Paymentwall's pingback. **The pingback is the
-   authoritative record** — see [Confirming a payment](#confirming-a-payment).
+3. The SDK shows a payment screen with the methods you listed, takes the payment, and hands back a
+   typed result.
+4. Your server confirms the payment when Paymentwall's pingback arrives. Treat the pingback as the
+   record of truth (more in [Confirming a payment](#confirming-a-payment)).
 
 ## Credentials
 
-You need a **project key** and a **secret key**, both from the application settings of your
-Merchant Account at [paymentwall.com](https://api.paymentwall.com/developers/applications).
+You need a project key and, for some methods, a secret key. You can find both in the application
+settings of your Merchant Account at
+[paymentwall.com](https://api.paymentwall.com/developers/applications).
 
-**The project key is also your public key.** The card form uses that same value, and there is no
-separate card credential to configure. If card payments come back *"Public key is missed or
-invalid"*, that project does not have card processing enabled — enable it in the merchant portal.
+The project key is also your public key, and the card form uses the same value. If card payments
+fail with *"Public key is missed or invalid"*, enable card processing for the project in the
+merchant portal.
 
-The secret key is **optional**, needed only by the payment methods that still sign on the device.
-Anything in your APK can be extracted from it, so treat a secret that has shipped inside an app
-binary as compromised for any other purpose.
+The secret key is optional. Only the payment methods that sign on the device need it.
+
+> [!WARNING]
+> Anyone can extract files from an APK. Once a secret key has shipped inside an app, don't use it
+> for anything else.
 
 ## Add the SDK
 
-Two lines, from Maven Central:
+Add the SDK to your `build.gradle` dependencies. It's published on Maven Central.
 
 ```groovy
 dependencies {
@@ -55,20 +61,18 @@ dependencies {
 }
 ```
 
-Requires `mavenCentral()` and `google()` in your repositories — the `androidx` artifacts come from
-Google's, as they do for every Android project. **Nothing else is needed:** the SDK declares its own
-`androidx` and Kotlin requirements, and adding the MyCard artifact alone pulls the core in with it.
+Your repositories need `mavenCentral()` and `google()`. The SDK declares its own `androidx` and
+Kotlin dependencies, and the MyCard artifact pulls in the core.
 
-A minifying build needs **no keep rules of yours**: the SDK's ProGuard rules travel inside the
-artifact. [Demo](Demo) is built with minification on if you want to see it.
+You don't need keep rules for minified builds. The SDK's ProGuard rules ship inside the artifact.
 
-The published binary is obfuscated. Its `-sources.jar` is a notice rather than source code; the API
-reference is the `-javadoc.jar`, which your IDE picks up automatically.
+The published binary is obfuscated, and its `-sources.jar` contains only a notice. The API
+reference is in the `-javadoc.jar`, which your IDE picks up automatically.
 
 ### Coming from 2.0.0
 
-**2.0.0 was a file you copied into `libs/`. That channel is retired** — the SDK is published to
-Maven Central only, and no further `.aar` files are cut. Two things change:
+In 2.0.0 you copied an `.aar` file into `libs/`. The SDK is now published only to Maven Central,
+and we no longer ship `.aar` files. Update your dependencies:
 
 ```groovy
 // before
@@ -82,51 +86,48 @@ implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
 implementation 'com.paymentwall:paymentwall-android:2.2.0'
 ```
 
-**Delete those four dependency lines.** A file carries no dependency information, so they had to be
-declared by hand. The POM carries them now, at the versions the SDK is tested against.
+- Remove the four `androidx` and Kotlin lines. The POM now declares them, at the versions we test
+  the SDK against.
+- Use the new artifact names. `paymentwall-android-sdk` is now `paymentwall-android`, and
+  `mycardadapter` is now `paymentwall-android-plugin-mycard`. The code and the API are unchanged.
 
-**And the artifact is renamed.** `paymentwall-android-sdk` → `paymentwall-android`, and
-`mycardadapter` → `paymentwall-android-plugin-mycard`: the coordinates drop the redundant `-sdk` and
-put every add-on under a `-plugin-` prefix. Nothing about the code or the API changed with the name.
+### Verifying the release
 
-**Verifying the release.** Every artifact is signed. Fetch the key from `keyserver.ubuntu.com`:
+Every artifact is signed. To verify one, fetch the key from `keyserver.ubuntu.com`:
 
 ```bash
 gpg --keyserver keyserver.ubuntu.com --recv-keys B730099F96D5462757DFE6B9EE2C59E996E73082
 gpg --verify paymentwall-android-2.2.0.aar.asc paymentwall-android-2.2.0.aar
 ```
 
-Full instructions, including the payment methods, card charging and 3-D Secure:
-**[Core SDK integration guide](Core%20SDK/README.md)**
+For payment methods, card charging and 3-D Secure, see the
+[integration guide](Core%20SDK/README.md).
 
 ## Payment methods
 
 | Method | What it is | How to add it |
 |---|---|---|
-| **Local payments** (`PW_LOCAL`) | Paymentwall's hosted page: local methods, bank transfer, cash and wallets, chosen for the payer's country | Built in |
-| **Card** (`BRICK`) | Visa, Mastercard, Amex — a native card form, no browser | Built in |
-| **Prepaid** (`MINT`) | Vouchers and ePins | Built in |
-| **MyCard** (`MYCARD`) | Taiwan prepaid card | A separate artifact — [add the plugin](Plugin/MyCard/README.md) |
+| Local payments (`PW_LOCAL`) | Paymentwall's hosted page with local methods, bank transfer, cash and wallets, picked for the payer's country | Built in |
+| Card (`BRICK`) | Visa, Mastercard and Amex in a native card form | Built in |
+| Prepaid (`MINT`) | Vouchers and ePins | Built in |
+| MyCard (`MYCARD`) | Taiwan prepaid card | Separate artifact: [add the plugin](Plugin/MyCard/README.md) |
 
-The first three need nothing beyond the core artifact. You choose which to offer per payment, and
-the SDK only ever shows what you asked for.
-
-Ask `PaymentwallSDK.isAvailable(context, id)` before offering a method whose adapter you may not
-have shipped. A method you have not included is simply **not offered** to the payer — it is never
-drawn as a row that fails when tapped.
+The first three only need the core artifact. You choose the methods for each payment, and the SDK
+shows only those. If a build might not include a method's adapter, check
+`PaymentwallSDK.isAvailable(context, id)` before offering it.
 
 ## Confirming a payment
 
-`PaymentResult.Success` means the payer completed the flow on the device. **It is not proof of a
-settled transaction**, and `Success.transactionId` may be null on methods that report no id to the
-device. Deliver goods on your server's pingback, not on the device result alone.
+`PaymentResult.Success` means the payer finished the flow on the device. It doesn't confirm that
+the transaction settled, and `Success.transactionId` can be null for methods that don't send an id
+to the device. Deliver goods when your server receives the pingback.
 
-`PaymentResult.Processing` is neither success nor failure: the payment was accepted and is not yet
-confirmed. Reconcile it server-side.
+`PaymentResult.Processing` means the payment was accepted but isn't confirmed yet. Reconcile it on
+your server.
 
 ## Diagnostics
 
-The SDK is **silent by default**. To see what it is doing while you integrate:
+The SDK logs nothing by default. To see what it's doing while you integrate:
 
 ```kotlin
 SmartLog.setDebugEnabled(true)
@@ -134,12 +135,15 @@ SmartLog.setDebugEnabled(true)
 
 Turn it off before you ship.
 
-## Sample app
+## Examples
 
-**[Demo](Demo)** is a complete, minimal integration written only against the
-published artifact — the same one you resolve. It builds with `minifyEnabled true` and resolves
-from `google()` and `mavenCentral()` only.
+- The [Demo](Demo) project is a complete integration built only against the published artifact. It
+  builds with `minifyEnabled true` and uses only the `google()` and `mavenCentral()` repositories.
 
 ## Support
 
-Questions and integration help: [support@paymentwall.com](mailto:support@paymentwall.com)
+For questions and integration help, contact [support@paymentwall.com](mailto:support@paymentwall.com).
+
+## License
+
+See [LICENSE](LICENSE).

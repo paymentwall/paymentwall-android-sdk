@@ -1,7 +1,7 @@
 # MyCard integration
 
-MyCard (Taiwan prepaid card) is the one payment method that ships as a separate artifact. Add it
-only if you offer MyCard; the core SDK does not depend on it.
+MyCard (Taiwan prepaid card) is the only payment method that ships as a separate artifact. You
+only need it if you offer MyCard; the core SDK doesn't depend on it.
 
 ## Step 1: add the plugin
 
@@ -12,10 +12,10 @@ dependencies {
 }
 ```
 
-The plugin declares the core as a dependency, so the second line alone is enough — the first is
-there because you want it explicit in your build file.
+The plugin depends on the core, so the second line would work on its own. We list the core
+anyway so your build file says what you're using.
 
-There is no setup call. The plugin registers itself when it is on the classpath.
+You don't need a setup call. The plugin registers itself once it's on the classpath.
 
 ## Step 2: offer it
 
@@ -30,19 +30,18 @@ val request = PaymentRequest.Builder(PROJECT_KEY)
 payment.launch(request)
 ```
 
-That is the whole integration. **No `PsMyCard` object and no `ExternalPs` row** — 1.x required you
-to construct a method payload and add it to the request by hand, and 2.0 does not: you name the
-method and the SDK does the rest.
+That's the whole integration. In 1.x you had to build a `PsMyCard` object and add an `ExternalPs`
+row to the request by hand. In 2.0 you just name the method and the SDK does the rest.
 
-## Checking it is there
+## Checking it's there
 
 ```kotlin
 PaymentwallSDK.isAvailable(context, PaymentMethodId.MYCARD)
 ```
 
-`true` when the `.aar` is in the build, `false` when it is not. If it is missing, the method is
-simply **not offered** to the payer — no row appears, and nothing fails in front of them. Useful
-if you ship build variants that differ.
+This returns `true` when the plugin is in the build and `false` when it isn't. If it's missing, the
+payer doesn't see MyCard at all, so nothing fails in front of them. It's handy when your build
+variants differ.
 
 ## Notes
 
